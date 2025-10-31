@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Smart Expense Tracker</title>
+
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  header {
+    background: rgba(0,0,0,0.3);
+    padding: 20px;
+    text-align: center;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .login-page, .dashboard {
+    display: none;
+    max-width: 500px;
+    margin: 40px auto;
+    background: rgba(255,255,255,0.1);
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.3);
+  }
+
+  .login-page.active, .dashboard.active {
+    display: block;
+  }
+
+  input, select, button {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+  }
+
+  input, select {
+    background: rgba(255,255,255,0.8);
+    color: #333;
+  }
+
+  button {
+    background: #ff6b6b;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+
+  button:hover {
+    background: #ff4757;
+  }
+
+  .chart-container {
+    max-width: 700px;
+    margin: 30px auto;
+    background: rgba(255,255,255,0.15);
+    padding: 20px;
+    border-radius: 20px;
+  }
+
+  h2, h3 {
+    text-align: center;
+    font-weight: 600;
+  }
+
+  .expense-form {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .expense-list {
+    margin-top: 20px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 15px;
+    padding: 15px;
+  }
+
+  table {
+    width: 100%;
+    color: #fff;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    padding: 10px;
+    text-align: left;
+  }
+
+  th {
+    background: rgba(0,0,0,0.4);
+  }
+</style>
+</head>
+<body>
+
+<header>💰 Smart Expense Tracker</header>
+
+<!-- LOGIN PAGE -->
+<div class="login-page active" id="loginPage">
+  <h2>Login to Your Account</h2>
+  <input type="text" id="username" placeholder="Enter Username" />
+  <input type="password" id="password" placeholder="Enter Password" />
+  <button onclick="login()">Login</button>
+</div>
+
+<!-- DASHBOARD -->
+<div class="dashboard" id="dashboard">
+  <h2>Welcome, <span id="userDisplay"></span> 👋</h2>
+  <h3>Set Monthly Budget</h3>
+  <input type="number" id="budget" placeholder="Enter your monthly budget" />
+  <button onclick="setBudget()">Set Budget</button>
+
+  <h3>Add Expense</h3>
+  <div class="expense-form">
+    <input type="text" id="expenseName" placeholder="Expense name" />
+    <input type="number" id="expenseAmount" placeholder="Amount (₹)" />
+    <select id="expenseCategory">
+      <option value="Food">Food</option>
+      <option value="Travel">Travel</option>
+      <option value="Entertainment">Entertainment</option>
+      <option value="Shopping">Shopping</option>
+      <option value="Education">Education</option>
+      <option value="Other">Other</option>
+    </select>
+    <button onclick="addExpense()">Add Expense</button>
+  </div>
+
+  <div class="expense-list">
+    <h3>Expense Records</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Amount (₹)</th>
+          <th>Category</th>
+        </tr>
+      </thead>
+      <tbody id="expenseTable"></tbody>
+    </table>
+  </div>
+
+  <div class="chart-container">
+    <h3>Monthly Expense Distribution</h3>
+    <canvas id="pieChart"></canvas>
+  </div>
+
+  <div class="chart-container">
+    <h3>Yearly Expense Overview</h3>
+    <canvas id="barChart"></canvas>
+  </div>
+</div>
+
+<script>
+  let user = '';
+  let budget = 0;
+  let expenses = [];
+
+  function login() {
+    const uname = document.getElementById('username').value.trim();
+    const pass = document.getElementById('password').value.trim();
+    if (uname && pass) {
+      user = uname;
+      document.getElementById('loginPage').classList.remove('active');
+      document.getElementById('dashboard').classList.add('active');
+      document.getElementById('userDisplay').textContent = user;
+    } else {
+      alert("Please enter username and password!");
+    }
+  }
+
+  function setBudget() {
+    budget = parseFloat(document.getElementById('budget').value);
+    if (budget > 0) alert("Budget set successfully: ₹" + budget);
+  }
+
+  function addExpense() {
+    const name = document.getElementById('expenseName').value;
+    const amount = parseFloat(document.getElementById('expenseAmount').value);
+    const category = document.getElementById('expenseCategory').value;
+    if (name && amount > 0) {
+      expenses.push({ name, amount, category });
+      updateTable();
+      updateCharts();
+      document.getElementById('expenseName').value = '';
+      document.getElementById('expenseAmount').value = '';
+    } else {
+      alert("Enter valid expense details!");
+    }
+  }
+
+  function updateTable() {
+    const table = document.getElementById('expenseTable');
+    table.innerHTML = '';
+    expenses.forEach(exp => {
+      table.innerHTML += `<tr>
+        <td>${exp.name}</td>
+        <td>${exp.amount}</td>
+        <td>${exp.category}</td>
+      </tr>`;
+    });
+  }
+
+  function updateCharts() {
+    const categoryTotals = {};
+    expenses.forEach(e => {
+      categoryTotals[e.category] = (categoryTotals[e.category] || 0) + e.amount;
+    });
+
+    // Pie Chart
+    const ctx1 = document.getElementById('pieChart').getContext('2d');
+    if (window.pieChart) window.pieChart.destroy();
+    window.pieChart = new Chart(ctx1, {
+      type: 'pie',
+      data: {
+        labels: Object.keys(categoryTotals),
+        datasets: [{
+          data: Object.values(categoryTotals),
+          backgroundColor: ['#ff6b6b','#feca57','#48dbfb','#1dd1a1','#5f27cd','#ff9ff3']
+        }]
+      }
+    });
+
+    // Bar Chart
+    const ctx2 = document.getElementById('barChart').getContext('2d');
+    if (window.barChart) window.barChart.destroy();
+    window.barChart = new Chart(ctx2, {
+      type: 'bar',
+      data: {
+        labels: Object.keys(categoryTotals),
+        datasets: [{
+          label: 'Expense (₹)',
+          data: Object.values(categoryTotals),
+          backgroundColor: '#1dd1a1'
+        }]
+      },
+      options: { scales: { y: { beginAtZero: true } } }
+    });
+  }
+</script>
+
+</body>
+</html>
